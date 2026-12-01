@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EEG detector replay · BME 462</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0d1521;
+  --panel: #131f2e;
+  --plot: #0e1928;
+  --border: #2a3b50;
+  --text: #eef4fc;
+  --muted: #aebdd1;
+  --teal: #70e0cf;
+  --amber: #ffcc74;
+  --blue: #7fa6ed;
+  --grid: #243448;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1240px; margin: auto; padding: clamp(18px, 4.2vw, 48px); }
+header { margin: 0 0 24px; }
+h1 { font-size: clamp(32px, 6vw, 55px); line-height: 1.05; margin: 4px 0 8px; letter-spacing: -.05em; }
+p { margin: 0; }
+small, .secondary, footer { color: var(--muted); }
+.project { color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+.cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+button, select { font: inherit; color: inherit; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); }
+button, select, input { cursor: pointer; }
+button:hover, select:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.cases button { padding: 11px 14px; text-align: left; font-weight: 650; }
+.cases button[aria-pressed="true"] { background: #1d3941; border-color: var(--teal); }
+.cases small { display: block; margin-top: 2px; font-weight: 400; }
+.panel { border: 1px solid var(--border); border-radius: 15px; background: var(--panel); overflow: hidden; }
+.readouts { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 17px 20px; }
+h2 { margin: 0 0 3px; font-size: clamp(17px, 2.4vw, 22px); line-height: 1.2; letter-spacing: -.02em; }
+.indicator { min-width: 168px; padding: 9px 13px; border: 1px solid var(--border); border-radius: 9px; display: flex; align-items: center; gap: 10px; }
+.indicator b { display: block; white-space: nowrap; }
+.indicator span { display: block; }
+.lamp { background: #74869d; border-radius: 50%; width: 12px; height: 12px; flex: none; }
+.indicator[data-state="on"] { border-color: var(--amber); color: var(--amber); background: #3a2d20; }
+.indicator[data-state="on"] .lamp { background: var(--amber); box-shadow: 0 0 15px #ffcc748c; }
+.indicator[data-state="invalid"] .lamp { background: #bd9fe4; }
+canvas { display: block; width: 100%; height: clamp(242px, 39vh, 390px); background: var(--plot); }
+.transport { padding: 14px 20px 17px; }
+.transport-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.transport-row button, select { padding: 7px 12px; min-height: 38px; }
+.transport-row button:first-child { background: var(--teal); color: #0b2730; border-color: var(--teal); font-weight: 750; min-width: 81px; }
+.speed { display: flex; align-items: center; margin-left: auto; gap: 8px; }
+.position { margin-top: 10px; display: grid; grid-template-columns: minmax(90px, 1fr) auto; align-items: center; gap: 14px; }
+input[type="range"] { display: block; width: 100%; margin: 0; accent-color: var(--teal); }
+output { font: 13px ui-monospace, monospace; min-width: 122px; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0 20px 15px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.wave { background: var(--teal); }
+.label { background: var(--blue); }
+.alert { background: var(--amber); }
+.stats { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { padding: 10px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); }
+.stats strong { font-size: 19px; display: block; font-variant-numeric: tabular-nums; }
+footer { margin-top: 13px; font-size: 13px; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .cases { grid-template-columns: 1fr; }
+  .cases button { display: flex; justify-content: space-between; gap: 6px; }
+  .readouts { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .indicator { min-width: 0; }
+  .stats div { padding: 7px 8px; }
+  .stats small { font-size: 11px; }
+  .stats strong { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="project">BME 462 · PROTOTYPE EVALUATION</p>
+    <h1>EEG detector replay</h1>
+    <p class="secondary">__REPLAY_DESCRIPTION__</p>
+  </header>
+  <nav id="cases" class="cases" aria-label="Recordings"></nav>
+  <section class="panel" aria-labelledby="title">
+    <div class="readouts">
+      <div>
+        <h2 id="title"></h2>
+        <p id="detail" class="secondary"></p>
+      </div>
+      <div id="indicator" class="indicator" role="status" aria-atomic="true">
+        <span class="lamp" aria-hidden="true"></span>
+        <div><small>Software LED</small><b id="led">Off</b></div>
+      </div>
+    </div>
+    <canvas id="trace" role="img" aria-label="EEG waveform and detector alert over time"></canvas>
+    <div class="transport">
+      <div class="transport-row">
+        <button type="button" id="play">Play</button>
+        <button type="button" id="restart">Restart</button>
+        <button type="button" id="jump">Jump to alert</button>
+        <label class="speed">Speed
+          <select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option></select>
+        </label>
+      </div>
+      <div class="position">
+        <input id="seek" type="range" min="0" step="0.001" aria-label="Replay position in seconds">
+        <output id="time" for="seek"></output>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="wave"></i>EEG</span>
+      <span id="annotation"><i class="label"></i>Labeled absence</span>
+      <span><i class="alert"></i>Software LED on</span>
+    </div>
+  </section>
+  <section class="stats" aria-label="Whole recording results">
+    <div><small>Alerts in replay</small><strong id="count"></strong></div>
+    <div><small id="timing-label">Onset to alert</small><strong id="timing"></strong></div>
+    <div><small>Valid decision time</small><strong id="valid"></strong></div>
+  </section>
+  <footer>Recorded signals and frozen detector output. The on-screen LED follows the recorded software command.</footer>
+</main>
+<script id="replay-data" type="application/json">__REPLAY_DATA__</script>
+<script>
+'use strict';
+const data = JSON.parse(document.getElementById('replay-data').textContent);
+const $ = id => document.getElementById(id);
+const ui = Object.fromEntries(['cases','title','detail','indicator','led','trace','play','restart',
+    'jump','speed','seek','time','annotation','count','timing-label','timing','valid'].map(id => [id, $(id)]));
+const ctx = ui.trace.getContext('2d');
+const colors = getComputedStyle(document.documentElement);
+const ink = name => colors.getPropertyValue('--' + name).trim();
+let active = data[0];
+let seconds = 0;
+let running = false;
+let frame = null;
+let last = 0;
+let scaleMax = 1;
+let shape = null;
+
+function fmt(n) { return n.toFixed(2) + ' s'; }
+function contains(intervals, t) { return intervals.some(([start, end]) => t >= start && t < end); }
+
+function measure() {
+  const w = ui.trace.clientWidth;
+  const h = ui.trace.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  ui.trace.width = Math.round(w * ratio);
+  ui.trace.height = Math.round(h * ratio);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const left = 56, right = w - 18, top = 31, bottom = h - 51;
+  shape = {w, h, left, right, top, bottom, x: t => left + (right-left)*t/active.duration,
+           y: n => top + (bottom-top)*(1-n/scaleMax)/2};
+}
+
+function draw() {
+  if (!shape) return;
+  const {w,h,left,right,top,bottom,x,y} = shape;
+  ctx.clearRect(0,0,w,h);
+  const labeled = active.events || (active.event ? [active.event] : []);
+  for (const event of labeled) {
+    ctx.fillStyle = '#294165';
+    ctx.fillRect(x(event[0]), top, x(event[1])-x(event[0]), bottom-top);
+  }
+  ctx.font = '12px system-ui';
+  ctx.lineWidth = 1;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = ink('muted');
+  ctx.textAlign = 'left';
+  ctx.fillText('EEG · ' + active.unit, left, 16);
+  ctx.textAlign = 'right';
+  for (const value of [-scaleMax, -scaleMax/2, 0, scaleMax/2, scaleMax]) {
+    const yy = y(value);
+    ctx.strokeStyle = ink('grid');
+    ctx.beginPath(); ctx.moveTo(left,yy); ctx.lineTo(right,yy); ctx.stroke();
+    ctx.fillText(String(value), left-7, yy);
+  }
+  const tickCount = w < 530 ? 4 : 6;
+  ctx.textAlign = 'center';
+  for (let i=0; i<=tickCount; i++) {
+    const t = active.duration * i / tickCount;
+    const xx = x(t);
+    ctx.strokeStyle = ink('grid');
+    ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx,bottom); ctx.stroke();
+    ctx.fillText((i === 0 ? '0' : t.toFixed(active.duration < 20 ? 1 : 0)) + ' s', xx, h-15);
+  }
+  function trace(color, stop) {
+    const points = active.waveform;
+    let started = false;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (let i=0; i<points.length; i++) {
+      const t = (i + .5) * active.duration/points.length;
+      if (t > stop) break;
+      const point = points[i];
+      if (!point) { started = false; continue; }
+      const xx = x(t);
+      const mid = y((point[0]+point[1])/2);
+      if (started) ctx.lineTo(xx, mid);
+      ctx.moveTo(xx,y(point[0])); ctx.lineTo(xx,y(point[1])); ctx.moveTo(xx,mid);
+      started = true;
+    }
+    ctx.stroke();
+  }
+  trace('#465c71', active.duration);
+  trace(ink('teal'), seconds);
+  ctx.fillStyle = ink('grid');
+  ctx.fillRect(left,bottom+10,right-left,5);
+  ctx.fillStyle = ink('amber');
+  for (const [start, end] of active.alerts) ctx.fillRect(x(start),bottom+10,x(end)-x(start),5);
+  ctx.strokeStyle = '#ecf4ff';
+  ctx.beginPath();
+  ctx.moveTo(x(seconds),top); ctx.lineTo(x(seconds),bottom+17); ctx.stroke();
+}
+
+function render() {
+  const displayed = Math.min(seconds, active.duration);
+  let state = 'off';
+  let text = 'Off';
+  if (displayed < 1.25) text = 'Off · warming up';
+  else if (!contains(active.valid, Math.min(displayed, active.duration - .00001))) {
+    state = 'invalid'; text = 'Off · invalid signal';
+  } else if (contains(active.alerts, displayed)) {
+    state = 'on'; text = 'On · alert';
+  }
+  if (ui.led.textContent !== text) ui.led.textContent = text;
+  ui.indicator.dataset.state = state;
+  ui.seek.value = displayed;
+  ui.seek.setAttribute('aria-valuetext', fmt(displayed));
+  ui.time.textContent = fmt(displayed) + ' / ' + fmt(active.duration);
+  draw();
+}
+
+function speed() { return Number(ui.speed.value); }
+
+function advance(now) {
+  seconds = Math.min(active.duration, seconds + (now-last) * speed()/1000);
+  last = now;
+}
+
+function tick(now) {
+  if (!running) return;
+  advance(now);
+  if (seconds >= active.duration) pause();
+  render();
+  if (running) frame = requestAnimationFrame(tick);
+}
+
+function pause() {
+  running = false;
+  if (frame !== null) cancelAnimationFrame(frame);
+  frame = null;
+  ui.play.textContent = 'Play';
+}
+
+function selectCase(index) {
+  pause();
+  active = data[index];
+  seconds = 0;
+  const extrema = active.waveform.filter(Boolean).flat().map(Math.abs);
+  scaleMax = Math.max(10, Math.ceil(Math.max(...extrema)/100) * 100);
+  for (const [i, button] of Array.from(ui.cases.children).entries()) {
+    button.setAttribute('aria-pressed', String(i === index));
+  }
+  ui.title.textContent = active.name;
+  ui.detail.textContent = active.detail;
+  ui.seek.max = active.duration;
+  const labeled = active.events?.length || active.event;
+  ui.speed.value = active.speed || (labeled ? '1' : '8');
+  ui.jump.hidden = !active.alerts.length;
+  ui.annotation.hidden = !labeled;
+  ui.count.textContent = active.alerts.length;
+  ui['timing-label'].textContent = labeled ? 'Onset to alert' : 'Recording length';
+  ui.timing.textContent = active.delays ? active.delays.map(fmt).join(' / ') : fmt(active.delay ?? active.duration);
+  ui.valid.textContent = fmt(active.validSeconds);
+  measure();
+  render();
+}
+
+data.forEach((item, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.append(document.createTextNode(item.name));
+  const length = document.createElement('small');
+  length.textContent = fmt(item.duration);
+  button.append(length);
+  button.addEventListener('click', () => selectCase(index));
+  ui.cases.append(button);
+});
+
+ui.play.addEventListener('click', () => {
+  if (running) { pause(); render(); return; }
+  if (seconds >= active.duration) seconds = 0;
+  running = true;
+  last = performance.now();
+  ui.play.textContent = 'Pause';
+  frame = requestAnimationFrame(tick);
+});
+ui.restart.addEventListener('click', () => { pause(); seconds = 0; render(); });
+ui.jump.addEventListener('click', () => { pause(); seconds = active.alerts[0][0]; render(); });
+ui.seek.addEventListener('input', () => {
+  seconds = Number(ui.seek.value);
+  last = performance.now();
+  render();
+});
+new ResizeObserver(() => { measure(); render(); }).observe(ui.trace);
+selectCase(0);
+</script>
+</body>
+</html>

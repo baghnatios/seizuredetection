@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Preserve logger bytes exactly, including if Windows uses autocrlf.
+data/cap/*.CSV -text -diff
+*.pdf binary
+*.npz binary
+*.png binary

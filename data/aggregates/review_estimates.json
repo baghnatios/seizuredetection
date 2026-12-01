@@ -1,0 +1,18 @@
+{
+  "packing": {"fixture_in": [11, 9, 5], "observed_items": ["cap", "enclosure", "pouch"], "complete_accessory_inventory_verified": false},
+  "fit": {"design_target_in": [18.1, 24.4], "method": "Doubled flat-opening lengths", "reported_size_estimates_in": [[11, 15], [14, 21], [17, 24.4]]},
+  "cost": {
+    "target_usd": 75,
+    "current_usa_recurring_usd": 119,
+    "current_uganda_landed_usd": 167,
+    "projected_usa_usd": [33, 68],
+    "projected_uganda_usd": [46, 93],
+    "largest_component_costs_usd": {"BioAmp EXG Pill": 38.75, "RP2040": 19.95, "Three EEG electrodes": 14.85}
+  },
+  "power": {
+    "target_hours": 12,
+    "alkaline": {"voltage_v": 9, "estimated_current_ma": 87, "estimated_hours": [6, 8]},
+    "redesign": {"capacity_mah": 1000, "estimated_current_ma": 25, "estimated_hours": 34},
+    "functional_discharge_measurement_available": false
+  }
+}

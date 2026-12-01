@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BME 462 · Event clip</title>
+<style>
+:root { color-scheme: light; --paper:#f5eee4; --ink:#251d18; --rule:#b7a598; --accent:#82382d; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px system-ui,sans-serif; }
+main { max-width:1080px; padding:28px; margin:auto; }
+h1 { font:clamp(32px,5vw,50px) Georgia,serif; margin:10px 0 16px; }
+label { display:block; margin-bottom:8px; }
+input { max-width:100%; }
+#status { white-space:pre-line; line-height:1.5; min-height:1.5em; }
+canvas { display:block; width:100%; height:142px; border-top:1px solid var(--rule); }
+canvas:first-child { height:218px; }
+.legend { font-size:14px; padding:8px 0 18px; }
+.legend span { color:var(--accent); font-weight:650; }
+</style>
+</head>
+<body><main>
+<h1>EEG event clip</h1>
+<label for="files">Choose the matching EEG CSV and sensor CSV. Include the event TXT to check save status.</label>
+<input id="files" type="file" accept=".csv,.txt" multiple>
+<p id="status" role="status"></p>
+<div id="view" hidden>
+<div class="legend"><span>Red lines</span> mark alert starts. Time zero is the first alert. Blank sections indicate unavailable readings.</div>
+<div id="plots"></div>
+</div>
+</main>
+<script>
+'use strict';
+const fileInput = document.querySelector('#files');
+const status = document.querySelector('#status');
+const plots = document.querySelector('#plots');
+const view = document.querySelector('#view');
+const fields = [
+  ['EEG (ADC counts)', 'eeg_raw', 'eeg'],
+  ['Movement (g RMS)', 'movement_rms_g', 'sensor', 'movement_valid'],
+  ['Optical pulse (BPM, stable)', 'hr_bpm', 'sensor', 'hr_stable'],
+  ['Temperature (°F)', 'temp_f', 'sensor', 'environment_valid'],
+  ['Relative humidity (%)', 'humidity_pct', 'sensor', 'environment_valid'],
+];
+let clip = null;
+let generation = 0;
+
+function parseCsv(text) {
+  const [header, ...rows] = text.trimEnd().split(/\r?\n/);
+  return {header:header.split(','), rows:rows.filter(Boolean).map(r=>r.split(','))};
+}
+
+function checkedColumn(table, key, required=true) {
+  const i = table.header.indexOf(key);
+  if (i < 0 && required) throw new Error('Missing ' + key + ' in a CSV header.');
+  return i;
+}
+
+function rowsOnClock(table) {
+  const time = checkedColumn(table,'relative_us');
+  return table.rows.map(row => {
+    if (!row[time]?.trim() || !Number.isFinite(Number(row[time])))
+      throw new Error('This file does not have an event-relative timestamp.');
+    return {row, t:Number(row[time])/1e6};
+  });
+}
+
+function trace(table, name, quality) {
+  const idx=checkedColumn(table,name);
+  const q=quality ? checkedColumn(table,quality) : -1;
+  return rowsOnClock(table).map(({row,t})=>{
+    const value = row[idx]?.trim() ? Number(row[idx]) : NaN;
+    return [t, q >= 0 && row[q] !== '1' ? NaN : value];
+  });
+}
+
+function draw(canvas, series, title, limit) {
+  const width = canvas.clientWidth, height = canvas.clientHeight, scale = devicePixelRatio;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  ctx.font = '12px system-ui';
+  const left=55, right=Math.max(left+30,width-18), top=28, bottom=height-24;
+  const x = t=>left+(right-left)*(t-clip.start)/(clip.end-clip.start);
+  ctx.fillStyle='#251d18';
+  ctx.fillText(title,left,18);
+  const valid = series.filter(pair=>pair.every(Number.isFinite));
+  if (!valid.length) {
+    ctx.fillText('No valid readings',left,top+20);
+    return;
+  }
+  let ymin=Infinity, ymax=-Infinity;
+  for (const [,v] of valid) { ymin=Math.min(ymin,v); ymax=Math.max(ymax,v); }
+  const margin = Math.max((ymax-ymin)*.07,.001);
+  ymin -= margin;
+  ymax += margin;
+  const y = v=>bottom-(bottom-top)*(v-ymin)/(ymax-ymin);
+  ctx.strokeStyle='#b7a598';
+  ctx.beginPath();
+  ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();
+  ctx.textAlign='right';
+  for (let i=0;i<3;i++) {
+    const val=ymin+(ymax-ymin)*i/2;
+    ctx.fillText(Number(val.toPrecision(3)).toString(),left-5,y(val)+4);
+  }
+  ctx.textAlign='center';
+  const tick = clip.end-clip.start > 45 ? 10 : 5;
+  for (let t=Math.ceil(clip.start/tick)*tick;t<=clip.end;t+=tick) {
+    ctx.fillText(t+' s',x(t),height-7);
+  }
+  ctx.save();
+  ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
+  ctx.strokeStyle='#82382d';ctx.setLineDash([4,3]);ctx.beginPath();
+  for (const t of clip.triggers) {ctx.moveTo(x(t),top);ctx.lineTo(x(t),bottom);}
+  ctx.stroke();
+  ctx.setLineDash([]);ctx.strokeStyle='#574b3d';ctx.beginPath();
+  let last=null;
+  for (const [t,v] of series) {
+    if (!Number.isFinite(v)) { last=null; continue; }
+    if (last !== null && t-last <= limit) ctx.lineTo(x(t),y(v));
+    else ctx.moveTo(x(t),y(v));
+    last=t;
+  }
+  ctx.stroke();ctx.restore();
+}
+
+function show() {
+  if (!clip) return;
+  for (const [i, series] of clip.series.entries()) {
+    draw(plots.children[i],series,fields[i][0],i===0 ? .015 : .2);
+  }
+}
+
+fileInput.addEventListener('change',async()=>{
+  const request = ++generation;
+  clip=null;
+  view.hidden=true;
+  status.textContent='';
+  try {
+    const files=Array.from(fileInput.files);
+    if (!files.length) return;
+    const eeg=files.find(f=>/^(EVT\d{4})_EEG\.CSV$/i.test(f.name));
+    if (!eeg) throw new Error('Select an EVTxxxx_EEG.CSV file.');
+    const prefix=eeg.name.slice(0,7);
+    const sensors=files.find(f=>f.name.toUpperCase()===prefix.toUpperCase()+'_SEN.CSV');
+    if (!sensors) throw new Error('Select the sensor CSV with the same event number.');
+    const txt=files.find(f=>f.name.toUpperCase()===prefix.toUpperCase()+'.TXT');
+    const [a,b,note] = await Promise.all([eeg.text(),sensors.text(),txt ? txt.text() : '']);
+    if (request !== generation) return;
+    const tables={eeg:parseCsv(a),sensor:parseCsv(b)};
+    const series=fields.map(([,name,source,quality])=>trace(tables[source],name,quality));
+    const eegClock=rowsOnClock(tables.eeg);
+    if (eegClock.length<2) throw new Error('The EEG CSV has too few samples.');
+    const flag=checkedColumn(tables.eeg,'trigger');
+    const triggers=eegClock.filter(x=>x.row[flag]==='1').map(x=>x.t);
+    const start=eegClock[0].t, end=eegClock[eegClock.length-1].t;
+    if (end<=start) throw new Error('Invalid EEG time range.');
+    clip={series,triggers,start,end};
+    plots.replaceChildren(...fields.map(([title])=>{
+      const c=document.createElement('canvas');
+      c.setAttribute('role','img');
+      c.setAttribute('aria-label',title);
+      return c;
+    }));
+    const details = note.trim().split(/\r?\n/);
+    const montage = details.find(s=>s.startsWith('montage='))?.slice(8);
+    const warnings = [['prehistory_short','Short pre-alert history'],['history_lost','Buffer overrun'],
+                       ['manual_stop','Stopped early']].filter(([key])=>details.includes(key+'=1'))
+                      .map(([,message])=>message);
+    if (!details.includes('complete=1')) warnings.push('Save status unavailable');
+    const gaps = details.find(s=>s.startsWith('acquisition_drops_during_clip='))?.split('=')[1];
+    if (Number(gaps)>0) warnings.push(gaps+' acquisition drop events');
+    status.textContent = prefix+' · '+triggers.length+' alert start(s) · '+(end-start).toFixed(1)+' s'
+       +(montage?' · '+montage:'')+(warnings.length?'\n'+warnings.join(' · '):'');
+    view.hidden=false;
+    show();
+  } catch(error) {
+    if (request === generation) status.textContent=error.message;
+  }
+});
+window.addEventListener('resize',show);
+</script></body></html>

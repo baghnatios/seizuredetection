@@ -1,0 +1,131 @@
+{
+  "dataset": "TUSZ v2.0.6",
+  "positive_selection": "All locally indexed recordings with absz labels, all corpus splits",
+  "control_selection": "Four distinct non-absence subjects per corpus split selected by SHA-256 of bme462-absence-holdout-v1|<relative EDF path>, from 600\u20131500 s background-only files",
+  "recordings": [
+    {
+      "path": "edf/dev/aaaaaazz/s001_2003/02_tcp_le/aaaaaazz_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/dev/aaaaacyi/s001_2004/02_tcp_le/aaaaacyi_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/dev/aaaaaewf/s001_2006/02_tcp_le/aaaaaewf_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/dev/aaaaaexe/s001_2006/02_tcp_le/aaaaaexe_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/eval/aaaaafcf/s009_2014/01_tcp_ar/aaaaafcf_s009_t009.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaaasy/s001_2003/02_tcp_le/aaaaaasy_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaabqv/s001_2004/02_tcp_le/aaaaabqv_s001_t000.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaabqv/s002_2004/02_tcp_le/aaaaabqv_s002_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaaccj/s001_2004/02_tcp_le/aaaaaccj_s001_t000.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaaccj/s002_2006/02_tcp_le/aaaaaccj_s002_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaaccj/s003_2008/02_tcp_le/aaaaaccj_s003_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaacrb/s001_2004/02_tcp_le/aaaaacrb_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaadqe/s001_2006/02_tcp_le/aaaaadqe_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaadqe/s001_2006/02_tcp_le/aaaaadqe_s001_t002.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaadqe/s001_2006/02_tcp_le/aaaaadqe_s001_t003.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaadqe/s001_2006/02_tcp_le/aaaaadqe_s001_t004.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaadyf/s001_2006/02_tcp_le/aaaaadyf_s001_t000.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaaenl/s001_2006/02_tcp_le/aaaaaenl_s001_t001.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaamtc/s001_2012/01_tcp_ar/aaaaamtc_s001_t000.edf",
+      "cohort": "absence"
+    },
+    {
+      "path": "edf/train/aaaaamyc/s006_2013/01_tcp_ar/aaaaamyc_s006_t002.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/train/aaaaaqyo/s004_2014/01_tcp_ar/aaaaaqyo_s004_t015.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/train/aaaaanrp/s006_2013/01_tcp_ar/aaaaanrp_s006_t006.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/train/aaaaaiat/s009_2012/01_tcp_ar/aaaaaiat_s009_t000.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/dev/aaaaaoek/s032_2013/01_tcp_ar/aaaaaoek_s032_t010.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/dev/aaaaaool/s005_2013/01_tcp_ar/aaaaaool_s005_t025.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/dev/aaaaaizb/s005_2012/01_tcp_ar/aaaaaizb_s005_t000.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/dev/aaaaaskf/s005_2014/03_tcp_ar_a/aaaaaskf_s005_t009.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/eval/aaaaarpv/s001_2014/01_tcp_ar/aaaaarpv_s001_t002.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/eval/aaaaaarq/s018_2014/01_tcp_ar/aaaaaarq_s018_t009.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/eval/aaaaaswc/s002_2015/01_tcp_ar/aaaaaswc_s002_t004.edf",
+      "cohort": "background"
+    },
+    {
+      "path": "edf/eval/aaaaatdq/s005_2015/03_tcp_ar_a/aaaaatdq_s005_t003.edf",
+      "cohort": "background"
+    }
+  ]
+}

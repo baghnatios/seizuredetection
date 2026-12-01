@@ -1,0 +1,88 @@
+{
+  "temple": {
+    "recordings": 31,
+    "participants": 25,
+    "hours": 8.69,
+    "nested_by_pair": [
+      {
+        "pair": "FP1-FP2",
+        "hits": 92,
+        "events": 120,
+        "valid_background_hours": 8.359587527777778,
+        "false_alerts": 17,
+        "false_per_hour": 2.033593157977149,
+        "median_delay_s": 3.4964499999999816,
+        "p90_delay_s": 6.22210000000004,
+        "participant_mean_sensitivity": 0.6744929673501102
+      },
+      {
+        "pair": "FP2-T4",
+        "hits": 83,
+        "events": 120,
+        "valid_background_hours": 8.359621972222222,
+        "false_alerts": 17,
+        "false_per_hour": 2.033584778891733,
+        "median_delay_s": 3.29200000000003,
+        "p90_delay_s": 5.40636000000004,
+        "participant_mean_sensitivity": 0.6883529169243455
+      }
+    ],
+    "official_eval_by_pair": [
+      {
+        "pair": "FP1-FP2",
+        "hits": 32,
+        "events": 49,
+        "valid_background_hours": 1.3180430555555556,
+        "false_alerts": 1,
+        "false_per_hour": 0.7587005566965335,
+        "median_delay_s": 4.076999999999998,
+        "p90_delay_s": 5.352790000000016,
+        "participant_mean_sensitivity": 0.6530612244897959
+      },
+      {
+        "pair": "FP2-T4",
+        "hits": 31,
+        "events": 49,
+        "valid_background_hours": 1.3180430555555556,
+        "false_alerts": 1,
+        "false_per_hour": 0.7587005566965335,
+        "median_delay_s": 4.0738999999999805,
+        "p90_delay_s": 5.355000000000018,
+        "participant_mean_sensitivity": 0.6326530612244898
+      }
+    ]
+  },
+  "latka": {
+    "recordings": 10,
+    "marker_tolerance_s": 5,
+    "by_pair": [
+      {
+        "pair": "FP1-FP2",
+        "hours": 5.877777777777778,
+        "matches": 1,
+        "markers": 12,
+        "within_2s": 0,
+        "median_offset_s": -2.1779999999999973,
+        "total_unadjudicated_alerts": 97
+      },
+      {
+        "pair": "FP2-T4",
+        "hours": 5.877777777777778,
+        "matches": 10,
+        "markers": 12,
+        "within_2s": 0,
+        "median_offset_s": 3.4085000000000036,
+        "total_unadjudicated_alerts": 141
+      }
+    ]
+  },
+  "temple_example": {
+    "duration_s": 13,
+    "onset_in_clip_s": 5.2155,
+    "end_in_clip_s": 9.2928,
+    "onset_to_alert_s": {
+      "FP1-FP2": 2.0345,
+      "FP2-T4": 2.9095
+    }
+  }
+}
